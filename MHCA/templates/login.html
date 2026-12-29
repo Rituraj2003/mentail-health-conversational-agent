@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>EmoSense Login</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        body {
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        /* Glass effect (same as chat) */
+        .glass {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Input */
+        .input {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .input::placeholder {
+            color: #aaa;
+        }
+
+        .input:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 8px #6366f1;
+        }
+
+        /* Glow */
+        .glow {
+            box-shadow: 0 0 25px rgba(99, 102, 241, 0.3);
+        }
+
+        /* Floating animation */
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .floating {
+            animation: float 4s ease-in-out infinite;
+        }
+    </style>
+</head>
+
+<body class="h-screen flex items-center justify-center">
+
+    <!-- Background blobs (same vibe as chat) -->
+    <div class="absolute w-72 h-72 bg-indigo-500 rounded-full blur-3xl opacity-20 top-10 left-10"></div>
+    <div class="absolute w-72 h-72 bg-blue-500 rounded-full blur-3xl opacity-20 bottom-10 right-10"></div>
+
+    <!-- LOGIN CARD -->
+    <div class="glass glow rounded-3xl p-10 w-96 text-center floating">
+
+        <h1 class="text-3xl font-semibold mb-2">EmoSense 💬</h1>
+        <p class="text-gray-300 mb-6">Welcome back</p>
+
+        <form onsubmit="handleLogin(event)" class="space-y-5">
+
+            <input type="email" id="email" required placeholder="📧 Email"
+                class="input w-full px-4 py-3 rounded-xl">
+
+            <input type="password" id="password" required placeholder="🔒 Password"
+                class="input w-full px-4 py-3 rounded-xl">
+
+            <p id="loginError" class="hidden text-sm text-red-400 text-left"></p>
+
+            <button id="loginBtn" type="submit"
+                class="w-full py-3 rounded-xl text-white font-semibold
+                bg-gradient-to-r from-blue-500 to-indigo-600
+                hover:scale-105 transition duration-300">
+                Login
+            </button>
+
+        </form>
+
+        <p class="text-sm mt-6 text-gray-300">
+            Don't have an account?
+            <a href="signup.html"
+                class="text-indigo-400 hover:underline font-semibold">
+                Sign Up
+            </a>
+        </p>
+
+    </div>
+
+    <script>
+        const API_BASE = window.MHCA_API_BASE || "http://127.0.0.1:5000";
+
+        if (localStorage.getItem("mhca_token")) {
+            window.location.href = "chat.html";
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+
+            const email = document.getElementById("email").value.trim();
+            const password = document.getElementById("password").value;
+            const errEl = document.getElementById("loginError");
+            const btn = document.getElementById("loginBtn");
+
+            errEl.classList.add("hidden");
+            btn.disabled = true;
+            btn.textContent = "Signing in...";
+
+            try {
+                const res = await fetch(`${API_BASE}/login`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    errEl.textContent = data.error || "Login failed.";
+                    errEl.classList.remove("hidden");
+                    return;
+                }
+
+                localStorage.setItem("mhca_token", data.token);
+                localStorage.setItem("mhca_user", JSON.stringify(data.user));
+                sessionStorage.removeItem("mhca_session_id");
+                window.location.href = "chat.html";
+            } catch (err) {
+                errEl.textContent = "Could not connect to backend server.";
+                errEl.classList.remove("hidden");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Login";
+            }
+        }
+    </script>
+
+</body>
+
+</html>
